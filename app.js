@@ -1235,4 +1235,304 @@ if (generateProgramBtn) {
 
 // --- INIT ---
 populateExerciseSelect();
-updateAuthUI();
+updateAuthUI();/* FORGE ADVANCED WORKOUT SYSTEM — integrated add-on */
+(function () {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const safeText = (value) => String(value ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+  const numericReps = (value) => {
+    const match = String(value ?? "10").match(/\d+(?:\.\d+)?/);
+    return match ? Number(match[0]) : 10;
+  };
+  const getExerciseLog = (exercise) => {
+    const count = Math.max(1, Math.min(20, Number(exercise.sets) || 3));
+    const existing = Array.isArray(exercise.setLog) ? exercise.setLog : [];
+    return Array.from({ length: count }, (_, i) => {
+      const old = existing[i] || {};
+      return {
+        reps: old.reps ?? numericReps(exercise.reps),
+        weight: old.weight ?? (Number(exercise.weight) || 0),
+        completed: Boolean(old.completed)
+      };
+    });
+  };
+
+  // Persistent backward-compatible feature storage.
+  function normalizeAdvancedState() {
+    if (!state || typeof state !== "object") return;
+    if (!Array.isArray(state.program)) state.program = [];
+    if (!Array.isArray(state.history)) state.history = [];
+    if (!Array.isArray(state.templates)) state.templates = [];
+    state.program.forEach(day => {
+      if (!Array.isArray(day.exercises)) day.exercises = [];
+      day.exercises.forEach(ex => {
+        if (typeof ex.notes !== "string") ex.notes = "";
+        if (typeof ex.supersetGroup !== "string") ex.supersetGroup = "";
+      });
+    });
+  }
+
+  function ensureFeatureStyles() {
+    if ($("forge-advanced-styles")) return;
+    const style = document.createElement("style");
+    style.id = "forge-advanced-styles";
+    style.textContent = `
+      .forge-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 14px;padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+      .forge-tools select{max-width:240px;margin:0}.forge-tools button{margin:0}
+      .set-tracker{display:grid;gap:8px;margin-top:12px}.set-row{display:grid;grid-template-columns:52px minmax(60px,1fr) minmax(60px,1fr) 28px;gap:8px;align-items:center}
+      .set-row label{margin:0;font-size:10px}.set-row input{margin:4px 0 0;padding:8px;font-size:12px;min-width:0}
+      .set-done{width:18px;height:18px;accent-color:var(--accent)}.set-number{font-size:11px;color:var(--muted)}
+      .session-exercise.advanced-exercise{display:block;padding:14px;border:1px solid var(--line)}
+      .advanced-ex-head{display:flex;gap:10px;align-items:center;justify-content:space-between}.advanced-ex-title{min-width:0;flex:1}
+      .advanced-ex-title strong{white-space:normal;font-size:13px}.superset-pill{font-size:9px;color:var(--accent);border:1px solid var(--accent);padding:3px 7px;border-radius:20px;white-space:nowrap}
+      .exercise-note{width:100%;margin-top:10px;padding:9px;font-size:11px}.exercise-note-view{font-size:11px;color:var(--muted);margin-top:8px;white-space:pre-wrap}
+      .forge-ex-history{margin-top:8px}.forge-ex-history summary{cursor:pointer;color:var(--accent);font-size:11px}.forge-ex-history p{font-size:11px;color:var(--muted);margin:7px 0}
+      .superset-help{font-size:10px;color:var(--muted);margin-top:4px}.template-label{font-size:11px;color:var(--muted)}
+      @media(max-width:520px){.set-row{grid-template-columns:42px minmax(55px,1fr) minmax(55px,1fr) 25px}.forge-tools select{max-width:100%;flex:1}}
+    `;
+    document.head.appendChild(style);
+  }
+
+  function addTemplateTools() {
+    const programDays = $("program-days");
+    if (!programDays || $("forge-template-tools")) return;
+    const tools = document.createElement("div");
+    tools.id = "forge-template-tools";
+    tools.className = "forge-tools";
+    tools.innerHTML = `
+      <strong>Workout templates</strong>
+      <button type="button" class="outline-btn" id="forge-save-template">Save current day as template</button>
+      <label class="template-label" for="forge-template-select">Load template</label>
+      <select id="forge-template-select"><option value="">Choose a template…</option></select>
+      <button type="button" class="primary-btn" id="forge-load-template">Add to program</button>
+    `;
+    programDays.parentNode.insertBefore(tools, programDays);
+    $("forge-save-template").addEventListener("click", saveTemplateFromDay);
+    $("forge-load-template").addEventListener("click", loadSelectedTemplate);
+    renderTemplateOptions();
+  }
+
+  function renderTemplateOptions() {
+    const select = $("forge-template-select");
+    if (!select) return;
+    const selected = select.value;
+    select.innerHTML = '<option value="">Choose a template…</option>' +
+      (state.templates || []).map((t, i) => `<option value="${i}">${safeText(t.title)} (${t.exercises.length})</option>`).join("");
+    if (selected && state.templates[Number(selected)]) select.value = selected;
+  }
+
+  function saveTemplateFromDay() {
+    if (!state.program.length) return showToast("Add a workout day first.");
+    const choices = state.program.map((day, i) => `${i + 1}. ${day.day} — ${day.title}`).join("\n");
+    const answer = prompt(`Save which day as a template? Enter its number:\n${choices}`, "1");
+    if (answer === null) return;
+    const index = Number(answer) - 1;
+    const day = state.program[index];
+    if (!day) return alert("That day number is not valid.");
+    const title = prompt("Template name:", day.title);
+    if (!title || !title.trim()) return;
+    state.templates.push({ title: title.trim(), exercises: day.exercises.map(ex => ({ ...ex, setLog: undefined })) });
+    saveState();
+    renderTemplateOptions();
+    showToast("Workout template saved!");
+  }
+
+  function loadSelectedTemplate() {
+    const index = Number($("forge-template-select")?.value);
+    const template = state.templates?.[index];
+    if (!template) return showToast("Choose a template first.");
+    const dayName = prompt("Day abbreviation:", "SAT");
+    if (!dayName) return;
+    state.program.push({
+      id: `day-${Date.now()}`, day: dayName.trim().toUpperCase().slice(0, 4),
+      title: template.title, exercises: template.exercises.map(ex => ({ ...ex, setLog: undefined }))
+    });
+    saveState(); renderAll(); showToast("Template added to your program!");
+  }
+
+  // Add Notes and Superset fields without requiring a hand-edited HTML file.
+  function ensureEditorFields() {
+    const save = $("save-exercise");
+    if (!save || $("exercise-notes")) return;
+    const fields = document.createElement("div");
+    fields.innerHTML = `
+      <label>Exercise notes (optional)<textarea id="exercise-notes" rows="2" placeholder="Technique cues, setup reminders, etc."></textarea></label>
+      <label>Superset group (optional)<input id="exercise-superset" placeholder="Example: A — leave blank for no superset"></label>
+      <p class="superset-help">Exercises with the same group label are displayed together in the workout session.</p>
+    `;
+    save.parentNode.insertBefore(fields, save);
+  }
+
+  const originalOpenEditModal = window.openEditModal;
+  window.openEditModal = function (dayIndex) {
+    originalOpenEditModal(dayIndex);
+    ensureEditorFields();
+    $("exercise-notes").value = "";
+    $("exercise-superset").value = "";
+  };
+
+  const originalOpenExerciseEditor = window.openExerciseEditor;
+  window.openExerciseEditor = function (dayIndex, exIndex) {
+    originalOpenExerciseEditor(dayIndex, exIndex);
+    ensureEditorFields();
+    const ex = state.program[dayIndex].exercises[exIndex];
+    $("exercise-notes").value = ex.notes || "";
+    $("exercise-superset").value = ex.supersetGroup || "";
+  };
+
+  // Capture before the legacy Save listener so the advanced fields are saved once.
+  $("save-exercise")?.addEventListener("click", function (event) {
+    event.stopImmediatePropagation();
+    const name = $("exercise-name").value.trim();
+    if (!name) return alert("Please enter an exercise name.");
+    const exerciseData = {
+      name,
+      sets: Math.max(1, Math.min(20, parseInt($("exercise-sets").value, 10) || 3)),
+      reps: $("exercise-reps").value.trim() || "10",
+      weight: Math.max(0, parseFloat($("exercise-weight").value) || 0),
+      purpose: $("exercise-purpose").value.trim(),
+      image: $("exercise-image").value.trim(),
+      video: $("exercise-video").value.trim(),
+      notes: $("exercise-notes")?.value.trim() || "",
+      supersetGroup: $("exercise-superset")?.value.trim() || ""
+    };
+    if (editingExerciseIndex !== null) {
+      const previous = state.program[editingDayIndex].exercises[editingExerciseIndex];
+      exerciseData.setLog = previous.setLog;
+      state.program[editingDayIndex].exercises[editingExerciseIndex] = exerciseData;
+      showToast("Exercise updated!");
+    } else {
+      state.program[editingDayIndex].exercises.push(exerciseData);
+      showToast("Exercise added!");
+    }
+    saveState(); renderAll(); $("edit-modal").classList.remove("show");
+  }, true);
+
+  // New session renderer: individual set tracking, notes, superset labels and history.
+  window.openSessionModal = function (dayIndex) {
+    $("day-modal")?.classList.remove("show");
+    activeSessionDayIndex = dayIndex;
+    const day = state.program[dayIndex];
+    if (!day) return;
+    $("session-title").textContent = `${day.day}: ${day.title}`;
+    const container = $("session-exercises");
+    container.innerHTML = day.exercises.map((ex, idx) => {
+      const logs = getExerciseLog(ex).map(log => ({ ...log, completed: false }));
+      const previous = (state.history || []).flatMap(h => h.exercises || [])
+        .filter(item => item.name === ex.name).slice(0, 3);
+      const group = ex.supersetGroup ? `<span class="superset-pill">SUPERSET ${safeText(ex.supersetGroup)}</span>` : "";
+      const note = ex.notes ? `<div class="exercise-note-view">${safeText(ex.notes)}</div>` : "";
+      const history = previous.length ? `<details class="forge-ex-history"><summary>Recent performance</summary>${previous.map(item => `<p>${safeText(item.date || "Workout")}: ${(item.sets || []).map(s => `${safeText(s.reps)} reps × ${safeText(s.weight)} kg`).join(" · ")}</p>`).join("")}</details>` : "";
+      return `
+        <article class="session-exercise advanced-exercise" data-exercise-index="${idx}">
+          <div class="advanced-ex-head"><div class="advanced-ex-title"><strong>${safeText(ex.name)}</strong><small>${Number(ex.sets) || 3} planned sets × ${safeText(ex.reps)} reps · ${Number(ex.weight) || 0} kg</small></div>${group}
+          <button type="button" class="info-btn" onclick="openExerciseGuide(${dayIndex}, ${idx})">Guide</button></div>
+          ${note}${history}
+          <div class="set-tracker">${logs.map((log, setIndex) => `
+            <div class="set-row">
+              <span class="set-number">Set ${setIndex + 1}</span>
+              <label>Reps<input type="number" min="0" step="1" inputmode="numeric" data-ex="${idx}" data-set="${setIndex}" data-field="reps" value="${safeText(log.reps)}"></label>
+              <label>Weight kg<input type="number" min="0" step="0.5" inputmode="decimal" data-ex="${idx}" data-set="${setIndex}" data-field="weight" value="${safeText(log.weight)}"></label>
+              <input class="set-done" type="checkbox" aria-label="Complete set ${setIndex + 1}" data-ex="${idx}" data-set="${setIndex}" data-field="completed" ${log.completed ? "checked" : ""}>
+            </div>`).join("")}</div>
+          <label>Session note<textarea class="exercise-note" rows="2" data-note-ex="${idx}" placeholder="How did this exercise feel?">${safeText(ex.sessionNote || "")}</textarea></label>
+        </article>`;
+    }).join("");
+    $("session-modal").classList.add("show");
+  };
+
+  function startAutomaticRestTimer() {
+    if (typeof timerSeconds !== "undefined") timerSeconds = 90;
+    if (typeof updateTimerDisplay === "function") updateTimerDisplay();
+    const toggle = $("timer-toggle");
+    if (toggle && !timerInterval) toggle.click();
+  }
+
+  $("session-exercises")?.addEventListener("change", function (event) {
+    const target = event.target;
+    if (target.matches('input[data-field="completed"]') && target.checked) startAutomaticRestTimer();
+  });
+
+  // Stop the old finish handler and replace it with the set-based workout recorder.
+  $("finish-session")?.addEventListener("click", function (event) {
+    event.stopImmediatePropagation();
+    if (activeSessionDayIndex === null) return;
+    const day = state.program[activeSessionDayIndex];
+    if (!day) return;
+    let completedExercises = 0;
+    let volume = 0;
+    const exerciseRecords = [];
+
+    day.exercises.forEach((ex, idx) => {
+      const card = $("session-exercises").querySelector(`[data-exercise-index="${idx}"]`);
+      if (!card) return;
+      const sets = getExerciseLog(ex).map((log, setIndex) => {
+        const repsInput = card.querySelector(`[data-ex="${idx}"][data-set="${setIndex}"][data-field="reps"]`);
+        const weightInput = card.querySelector(`[data-ex="${idx}"][data-set="${setIndex}"][data-field="weight"]`);
+        const doneInput = card.querySelector(`[data-ex="${idx}"][data-set="${setIndex}"][data-field="completed"]`);
+        const reps = Math.max(0, Number(repsInput?.value) || 0);
+        const weight = Math.max(0, Number(weightInput?.value) || 0);
+        const completed = Boolean(doneInput?.checked);
+        if (completed) volume += reps * weight;
+        return { reps, weight, completed };
+      });
+      const sessionNote = card.querySelector(`[data-note-ex="${idx}"]`)?.value.trim() || "";
+      ex.setLog = sets;
+      ex.sessionNote = sessionNote;
+      if (sets.some(set => set.completed)) completedExercises++;
+      exerciseRecords.push({ name: ex.name, supersetGroup: ex.supersetGroup || "", notes: sessionNote, date: new Date().toLocaleDateString(), sets });
+    });
+
+    if (!completedExercises) return alert("Mark at least one completed set before finishing!");
+    const today = new Date().toDateString();
+    if (state.lastWorkoutDate !== today) {
+      const yesterday = new Date(Date.now() - 86400000).toDateString();
+      state.streak = state.lastWorkoutDate === yesterday ? (state.streak || 0) + 1 : 1;
+      state.lastWorkoutDate = today;
+    }
+    state.history.unshift({
+      date: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+      timestamp: Date.now(), title: `${day.day}: ${day.title}`,
+      completedExercises, volume: Math.round(volume * 100) / 100, exercises: exerciseRecords
+    });
+    saveState(); renderAll();
+    $("session-modal").classList.remove("show");
+    if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+    timerSeconds = 90; updateTimerDisplay(); $("timer-toggle").textContent = "Start";
+    showToast(`Workout saved! ${completedExercises} exercises · ${Math.round(volume * 100) / 100} kg volume.`);
+  }, true);
+
+  // Add exercise-specific performance details to the History page.
+  const legacyRenderHistory = renderHistory;
+  renderHistory = function () {
+    legacyRenderHistory();
+    const container = $("history-list");
+    if (!container) return;
+    const entries = container.querySelectorAll(".history-entry");
+    entries.forEach((entry, index) => {
+      const record = state.history[index];
+      if (!record?.exercises?.length) return;
+      const details = document.createElement("details");
+      details.className = "forge-ex-history";
+      details.innerHTML = `<summary>View set details</summary>` + record.exercises.map(ex =>
+        `<p><strong>${safeText(ex.name)}</strong>${ex.supersetGroup ? ` · Superset ${safeText(ex.supersetGroup)}` : ""}<br>${(ex.sets || []).map((set, i) => `Set ${i + 1}: ${set.completed ? "Done" : "Skipped"} — ${safeText(set.reps)} reps × ${safeText(set.weight)} kg`).join("<br>")}${ex.notes ? `<br>Note: ${safeText(ex.notes)}` : ""}</p>`
+      ).join("");
+      entry.appendChild(details);
+    });
+  };
+
+  // Keep new fields in state after sign-in, cloud restore and older saved programs.
+  normalizeAdvancedState();
+  ensureFeatureStyles();
+  addTemplateTools();
+  ensureEditorFields();
+  renderTemplateOptions();
+  const oldRenderAll = renderAll;
+  renderAll = function () {
+    normalizeAdvancedState();
+    oldRenderAll();
+    addTemplateTools();
+    renderTemplateOptions();
+  };
+})();
