@@ -4,6 +4,9 @@ const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx9_3X-TAqDJs
 
 // --- CRYPTO HELPER (SHA-256 PASSWORD HASHING) ---
 async function hashPassword(password) {
+  if (!globalThis.crypto || !globalThis.crypto.subtle) {
+    throw new Error("Secure password hashing is unavailable. Open this site on localhost or HTTPS.");
+  }
   const encoder = new TextEncoder();
   const data = encoder.encode(password);
   const hashBuffer = await crypto.subtle.digest("SHA-256", data);
@@ -163,7 +166,23 @@ const defaultProgram = [
 ];
 
 // --- SESSION & STATE MANAGEMENT ---
-let currentUser = JSON.parse(localStorage.getItem("forge_current_user")) || null;
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[char]);
+}
+
+function readStoredJSON(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch (error) {
+    console.warn(`Ignoring invalid saved data for ${key}.`, error);
+    return fallback;
+  }
+}
+
+let currentUser = readStoredJSON("forge_current_user", null);
 let state = { program: defaultProgram, history: [], streak: 0, lastWorkoutDate: null, bodyMetrics: null };
 
 function getUserStorageKey() {
@@ -171,14 +190,21 @@ function getUserStorageKey() {
 }
 
 function loadUserState() {
-  const saved = JSON.parse(localStorage.getItem(getUserStorageKey()));
-  state = saved || {
+  const saved = readStoredJSON(getUserStorageKey(), null);
+  const fallback = {
     program: JSON.parse(JSON.stringify(defaultProgram)),
     history: [],
     streak: 0,
     lastWorkoutDate: null,
     bodyMetrics: null
   };
+  state = saved && typeof saved === "object" ? {
+    ...fallback,
+    ...saved,
+    program: Array.isArray(saved.program) ? saved.program : fallback.program,
+    history: Array.isArray(saved.history) ? saved.history : [],
+    streak: Number.isFinite(Number(saved.streak)) ? Number(saved.streak) : 0
+  } : fallback;
   restoreCalculatorInputs();
 }
 
@@ -240,7 +266,8 @@ const signupForm = document.getElementById("signup-form");
 const authError = document.getElementById("auth-error");
 
 function getLocalAccounts() {
-  return JSON.parse(localStorage.getItem("forge_local_accounts")) || {};
+  const accounts = readStoredJSON("forge_local_accounts", {});
+  return accounts && typeof accounts === "object" && !Array.isArray(accounts) ? accounts : {};
 }
 
 function saveLocalAccount(email, name, passwordHash) {
@@ -304,7 +331,15 @@ signupForm.addEventListener("submit", async (e) => {
   submitBtn.disabled = true;
   submitBtn.textContent = "Creating account...";
 
-  const passwordHash = await hashPassword(password);
+  let passwordHash;
+  try {
+    passwordHash = await hashPassword(password);
+  } catch (err) {
+    authError.textContent = err.message || "Unable to secure your password in this browser.";
+    submitBtn.disabled = false;
+    submitBtn.textContent = "Create Account";
+    return;
+  }
   saveLocalAccount(email, name, passwordHash);
 
   try {
@@ -346,7 +381,15 @@ loginForm.addEventListener("submit", async (e) => {
   submitBtn.disabled = true;
   submitBtn.textContent = "Logging in...";
 
-  const passwordHash = await hashPassword(password);
+  let passwordHash;
+  try {
+    passwordHash = await hashPassword(password);
+  } catch (err) {
+    authError.textContent = err.message || "Unable to secure your password in this browser.";
+    submitBtn.disabled = false;
+    submitBtn.textContent = "Log In";
+    return;
+  }
   const localAccounts = getLocalAccounts();
 
   try {
@@ -375,6 +418,18 @@ loginForm.addEventListener("submit", async (e) => {
   } catch (err) {
     if (localAccounts[email] && localAccounts[email].passwordHash === passwordHash) {
       currentUser = { name: localAccounts[email].name, email };
+      localStorage.setItem("forge_current_user", JSON.stringify(currentUser));
+      localStorage.setItem("forge_auth_hash", passwordHash);
+      updateAuthUI();
+      showToast(`Welcome back, ${currentUser.name}!`);
+    } else {
+      authError.textContent = "Could not connect. Check your internet and try again.";
+    }
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = "Log In";
+  }
+});
       localStorage.setItem("forge_current_user", JSON.stringify(currentUser));
       localStorage.setItem("forge_auth_hash", passwordHash);
       updateAuthUI();
@@ -598,10 +653,10 @@ function renderWeekPreview() {
   }
   container.innerHTML = state.program.map((day, index) => `
     <div class="week-item" style="cursor:pointer" onclick="openSessionModal(${index})">
-      <div class="day-chip">${day.day}</div>
+      <div class="day-chip">${escapeHTML(day.day)}</div>
       <div class="week-info">
-        <strong>${day.title}</strong>
-        <small>${day.exercises.length} exercise(s)</small>
+        <strong>${escapeHTML(day.title)}</strong>
+        <small>${escapeHTML(day.exercises.length)} exercise(s)</small>
       </div>
       <span class="week-tag">Start ↗</span>
     </div>
@@ -619,8 +674,8 @@ function renderProgram() {
     <div class="day-card">
       <div class="day-card-head">
         <div>
-          <span class="eyebrow">${day.day}</span>
-          <h4>${day.title}</h4>
+          <span class="eyebrow">${escapeHTML(day.day)}</span>
+          <h4>${escapeHTML(day.title)}</h4>
         </div>
         <button class="delete-ex" title="Delete this day" onclick="deleteDay(${dayIndex})">×</button>
       </div>
@@ -629,8 +684,8 @@ function renderProgram() {
           <div class="exercise-row">
             <div class="exercise-symbol">◈</div>
             <div class="exercise-info" onclick="openExerciseGuide(${dayIndex}, ${exIndex})">
-              <strong>${ex.name}</strong>
-              <small>${ex.sets} sets × ${ex.reps} reps • ${ex.weight} kg</small>
+              <strong>${escapeHTML(ex.name)}</strong>
+              <small>${escapeHTML(ex.sets)} sets × ${escapeHTML(ex.reps)} reps • ${escapeHTML(ex.weight)} kg</small>
             </div>
             <button type="button" class="info-btn" onclick="openExerciseGuide(${dayIndex}, ${exIndex})">Guide</button>
             <button type="button" class="info-btn" onclick="openExerciseEditor(${dayIndex}, ${exIndex})">Edit</button>
@@ -652,10 +707,10 @@ function renderHistory() {
   }
   container.innerHTML = state.history.map((item, index) => `
     <div class="history-entry">
-      <div class="history-date">${item.date}</div>
+      <div class="history-date">${escapeHTML(item.date)}</div>
       <div>
-        <strong>${item.title}</strong>
-        <small>${item.completedExercises} exercise(s) • Volume: ${item.volume} kg</small>
+        <strong>${escapeHTML(item.title)}</strong>
+        <small>${escapeHTML(item.completedExercises)} exercise(s) • Volume: ${escapeHTML(item.volume)} kg</small>
       </div>
       <button type="button" class="outline-btn history-del" data-index="${index}" title="Delete this workout">×</button>
     </div>
@@ -666,6 +721,7 @@ function renderHistory() {
       const index = Number(btn.dataset.index);
       if (!confirm("Delete this workout?")) return;
       state.history.splice(index, 1);
+      recalculateStreak();
       saveState();
       renderAll();
       showToast("Workout deleted.");
@@ -674,6 +730,42 @@ function renderHistory() {
 }
 
 // --- PROGRESS CHART (History view): sessions per week ---
+function recalculateStreak() {
+  const workoutDays = [...new Set(state.history
+    .filter(item => Number.isFinite(Number(item.timestamp)))
+    .map(item => new Date(Number(item.timestamp)).toDateString()))]
+    .map(day => new Date(day).getTime())
+    .sort((a, b) => b - a);
+
+  if (workoutDays.length === 0) {
+    state.streak = 0;
+    state.lastWorkoutDate = null;
+    return;
+  }
+
+  const dayMs = 86400000;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const newest = new Date(workoutDays[0]);
+  newest.setHours(0, 0, 0, 0);
+  const ageInDays = Math.round((today.getTime() - newest.getTime()) / dayMs);
+
+  if (ageInDays > 1) {
+    state.streak = 0;
+    state.lastWorkoutDate = new Date(workoutDays[0]).toDateString();
+    return;
+  }
+
+  let streak = 1;
+  for (let i = 1; i < workoutDays.length; i++) {
+    const gap = Math.round((workoutDays[i - 1] - workoutDays[i]) / dayMs);
+    if (gap !== 1) break;
+    streak++;
+  }
+  state.streak = streak;
+  state.lastWorkoutDate = new Date(workoutDays[0]).toDateString();
+}
+
 function weekStart(ts) {
   const d = new Date(ts);
   d.setHours(0, 0, 0, 0);
@@ -696,7 +788,8 @@ function renderProgressChart() {
   }
 
   state.history.forEach(entry => {
-    const ts = entry.timestamp || Date.now();
+    const ts = Number(entry.timestamp);
+    if (!Number.isFinite(ts)) return;
     const ws = weekStart(ts);
     const found = weeks.find(w => w.start === ws);
     if (found) found.count++;
@@ -756,7 +849,6 @@ window.deleteExercise = function(dayIndex, exIndex) {
   renderAll();
   showToast("Exercise removed.");
 };
-
 window.openEditModal = function(dayIndex) {
   editingDayIndex = dayIndex;
   editingExerciseIndex = null;
@@ -827,7 +919,7 @@ function openDayChooser() {
   const choices = document.getElementById("day-choices");
   choices.innerHTML = state.program.map((day, idx) => `
     <button type="button" class="outline-btn" onclick="openSessionModal(${idx})">
-      ${day.day} — ${day.title} (${day.exercises.length} exercises)
+      ${escapeHTML(day.day)} — ${escapeHTML(day.title)} (${escapeHTML(day.exercises.length)} exercises)
     </button>
   `).join("");
   document.getElementById("day-modal").classList.add("show");
@@ -841,14 +933,14 @@ window.openSessionModal = function(dayIndex) {
   activeSessionDayIndex = dayIndex;
   const day = state.program[dayIndex];
 
-  document.getElementById("session-title").textContent = `${day.day}: ${day.title}`;
+  document.getElementById("session-title").textContent = `${escapeHTML(day.day)}: ${escapeHTML(day.title)}`;
   const container = document.getElementById("session-exercises");
   container.innerHTML = day.exercises.map((ex, idx) => `
     <div class="session-exercise">
       <input type="checkbox" id="ex-check-${idx}" checked>
       <div>
-        <strong>${ex.name}</strong>
-        <small>${ex.sets} sets × ${ex.reps} reps • ${ex.weight} kg</small>
+        <strong>${escapeHTML(ex.name)}</strong>
+        <small>${escapeHTML(ex.sets)} sets × ${escapeHTML(ex.reps)} reps • ${escapeHTML(ex.weight)} kg</small>
       </div>
       <button type="button" class="info-btn" onclick="openExerciseGuide(${dayIndex}, ${idx})">Guide</button>
     </div>
@@ -887,7 +979,7 @@ document.getElementById("finish-session").addEventListener("click", () => {
   state.history.unshift({
     date: shortDate,
     timestamp: Date.now(),
-    title: `${day.day}: ${day.title}`,
+    title: `${escapeHTML(day.day)}: ${escapeHTML(day.title)}`,
     completedExercises: completedCount,
     volume: sessionVolume
   });
