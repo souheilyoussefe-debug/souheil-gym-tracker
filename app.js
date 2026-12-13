@@ -421,18 +421,6 @@ loginForm.addEventListener("submit", async (e) => {
       localStorage.setItem("forge_current_user", JSON.stringify(currentUser));
       localStorage.setItem("forge_auth_hash", passwordHash);
       updateAuthUI();
-      showToast(`Welcome back, ${currentUser.name}!`);
-    } else {
-      authError.textContent = "Could not connect. Check your internet and try again.";
-    }
-  } finally {
-    submitBtn.disabled = false;
-    submitBtn.textContent = "Log In";
-  }
-});
-      localStorage.setItem("forge_current_user", JSON.stringify(currentUser));
-      localStorage.setItem("forge_auth_hash", passwordHash);
-      updateAuthUI();
       showToast(`Logged in offline, ${currentUser.name}!`);
     } else {
       authError.textContent = "Cannot reach server. Try 'Continue in Local Mode' or check your password.";
@@ -849,6 +837,7 @@ window.deleteExercise = function(dayIndex, exIndex) {
   renderAll();
   showToast("Exercise removed.");
 };
+
 window.openEditModal = function(dayIndex) {
   editingDayIndex = dayIndex;
   editingExerciseIndex = null;
