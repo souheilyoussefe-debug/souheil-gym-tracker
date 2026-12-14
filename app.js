@@ -495,7 +495,8 @@ function populateExerciseSelect() {
 const viewTitles = {
   dashboard: "Dashboard",
   workout: "My Program",
-  history: "History"
+  history: "History",
+  warmup: "Warm-Up Library"
 };
 
 function switchView(viewName) {
@@ -1464,6 +1465,102 @@ updateAuthUI();/* FORGE ADVANCED WORKOUT SYSTEM — integrated add-on */
   };
 
   // Keep new fields in state after sign-in, cloud restore and older saved programs.
+  // --- WARM-UP LIBRARY ---
+  const warmupExercises = [
+    {n:"Easy walk",c:"General warm-up",t:"low",a:"Walk at a relaxed pace to gently raise your temperature.",d:"1–3 min",m:"Whole body"},
+    {n:"Brisk walk",c:"General warm-up",t:"low",a:"Walk a little faster while keeping breathing comfortable.",d:"2–4 min",m:"Whole body"},
+    {n:"March in place",c:"General warm-up",t:"low",a:"March gently, alternating feet and swinging your arms naturally.",d:"30–60 sec",m:"Whole body"},
+    {n:"Easy stationary cycling",c:"General warm-up",t:"low",a:"Pedal with light resistance and a relaxed rhythm.",d:"2–4 min",m:"Legs, heart and lungs"},
+    {n:"Arm circles",c:"Upper body",t:"dynamic",a:"Make small, controlled circles, then gradually make them slightly larger.",d:"20–30 sec",m:"Shoulders"},
+    {n:"Forward and backward arm swings",c:"Upper body",t:"dynamic",a:"Swing arms gently across and away from your chest without forcing the range.",d:"20–30 sec",m:"Chest, shoulders"},
+    {n:"Shoulder rolls",c:"Upper body",t:"dynamic",a:"Roll shoulders up, back and down, then reverse direction.",d:"8–10 each way",m:"Shoulders, upper back"},
+    {n:"Scapular squeezes",c:"Upper body",t:"dynamic",a:"Gently draw shoulder blades toward each other, then relax.",d:"8–12 reps",m:"Upper back"},
+    {n:"Wall slides",c:"Upper body",t:"dynamic",a:"With your back near a wall, slide arms upward only as far as comfortable.",d:"6–10 reps",m:"Shoulders, upper back"},
+    {n:"Gentle torso rotations",c:"Upper body",t:"dynamic",a:"Stand tall and rotate your upper body a small amount from side to side.",d:"8–10 each side",m:"Torso"},
+    {n:"Wrist circles",c:"Joint mobility",t:"dynamic",a:"Circle wrists slowly in both directions.",d:"10 each way",m:"Wrists"},
+    {n:"Elbow bends and straightens",c:"Joint mobility",t:"dynamic",a:"Bend and straighten elbows smoothly without locking them forcefully.",d:"10 reps",m:"Elbows"},
+    {n:"Gentle neck turns",c:"Joint mobility",t:"dynamic",a:"Turn your head a small comfortable distance left and right. Avoid forceful circles.",d:"5 each side",m:"Neck"},
+    {n:"Ankle circles",c:"Joint mobility",t:"dynamic",a:"Lift one foot slightly and make slow circles at the ankle; switch sides.",d:"8 each way",m:"Ankles"},
+    {n:"Ankle rocks",c:"Joint mobility",t:"dynamic",a:"With feet planted, gently shift knees forward over toes while heels stay down.",d:"8–10 reps",m:"Ankles"},
+    {n:"Hip circles",c:"Lower body",t:"dynamic",a:"Stand tall and make small controlled circles with your hips.",d:"8 each way",m:"Hips"},
+    {n:"Supported leg swings — front/back",c:"Lower body",t:"dynamic",a:"Hold a stable support and swing one leg gently forward and back; switch sides.",d:"8–10 each leg",m:"Hips, legs"},
+    {n:"Supported leg swings — side/side",c:"Lower body",t:"dynamic",a:"Hold a stable support and move one leg gently across and away from your body.",d:"8–10 each leg",m:"Hips"},
+    {n:"Bodyweight squat to comfortable depth",c:"Lower body",t:"dynamic",a:"Sit hips back and bend knees within a comfortable range, then stand smoothly.",d:"6–10 reps",m:"Hips, thighs"},
+    {n:"Reverse step-back lunge",c:"Lower body",t:"dynamic",a:"Step one foot back a short distance, bend both knees slightly, then return; alternate.",d:"5–6 each side",m:"Hips, thighs"},
+    {n:"Calf raises",c:"Lower body",t:"dynamic",a:"Rise onto the balls of your feet, pause briefly, and lower with control.",d:"10–12 reps",m:"Calves, ankles"},
+    {n:"Glute bridges",c:"Lower body",t:"dynamic",a:"Lie on your back with knees bent; lift hips gently, then lower with control.",d:"8–10 reps",m:"Glutes, hips"},
+    {n:"Cat-cow",c:"Dynamic mobility",t:"dynamic",a:"On hands and knees, gently round and extend your back with your breathing.",d:"6–8 cycles",m:"Spine"},
+    {n:"Open-book rotations",c:"Dynamic mobility",t:"dynamic",a:"Lie on your side with knees comfortably bent; rotate your upper arm open gently.",d:"5–8 each side",m:"Upper back"},
+    {n:"Quadruped thoracic rotations",c:"Dynamic mobility",t:"dynamic",a:"On hands and knees, place one hand behind your head and rotate gently.",d:"6 each side",m:"Upper back"},
+    {n:"Standing hip opener",c:"Dynamic mobility",t:"dynamic",a:"Lift one knee comfortably and move it outward in a controlled arc; alternate.",d:"6 each side",m:"Hips"},
+    {n:"World’s greatest stretch — gentle version",c:"Dynamic mobility",t:"dynamic",a:"Use a comfortable split stance and rotate your chest gently; shorten the range as needed.",d:"3–4 each side",m:"Hips, upper back"},
+    {n:"Inchworm walkout",c:"Dynamic mobility",t:"dynamic",a:"Hinge forward, walk hands to a comfortable plank, then walk them back. Skip if uncomfortable.",d:"3–5 reps",m:"Whole body"},
+    {n:"Side steps",c:"Cardio warm-up",t:"low",a:"Step side to side with soft knees and relaxed arm movement.",d:"30–60 sec",m:"Whole body"},
+    {n:"Low-impact step jacks",c:"Cardio warm-up",t:"low",a:"Step one foot out at a time while raising arms, then alternate sides.",d:"30–45 sec",m:"Whole body"},
+    {n:"Easy jog in place",c:"Cardio warm-up",t:"low",a:"Jog softly in place only if comfortable; otherwise use marching.",d:"20–45 sec",m:"Whole body"},
+    {n:"Gentle jumping jacks",c:"Cardio warm-up",t:"dynamic",a:"Use a small, relaxed range; choose step jacks for a lower-impact option.",d:"15–30 sec",m:"Whole body"},
+    {n:"Running: easy jog",c:"Sport-specific",t:"sport",a:"Start with an easy jog before gradually moving into your planned running pace.",d:"3–5 min",m:"Running preparation"},
+    {n:"Running: marching A-steps",c:"Sport-specific",t:"sport",a:"March forward with relaxed posture and coordinated opposite arm movement.",d:"2 × 10 m",m:"Running coordination"},
+    {n:"Football: gentle lateral shuffles",c:"Sport-specific",t:"sport",a:"Take short side steps with soft knees, staying balanced and controlled.",d:"2 × 10 m",m:"Hips, legs"},
+    {n:"Football: easy forward/backward steps",c:"Sport-specific",t:"sport",a:"Move forward and backward over a short distance at an easy pace.",d:"2 × 10 m",m:"Footwork"},
+    {n:"Basketball: defensive slides",c:"Sport-specific",t:"sport",a:"Use short, controlled side steps without crossing your feet.",d:"2 × 10 m",m:"Hips, legs"},
+    {n:"Basketball: easy dribble movement",c:"Sport-specific",t:"sport",a:"Dribble while walking slowly, alternating hands if comfortable.",d:"1–2 min",m:"Coordination"},
+    {n:"Gym: unloaded movement rehearsal",c:"Sport-specific",t:"sport",a:"Practice the movement pattern of your planned exercise with no load or very light resistance.",d:"5–8 reps",m:"Session-specific"},
+    {n:"Cycling: easy spin",c:"Sport-specific",t:"sport",a:"Begin pedaling at an easy cadence and light resistance before your ride.",d:"3–5 min",m:"Cycling preparation"},
+    {n:"Swimming: shoulder sweep",c:"Sport-specific",t:"sport",a:"Make gentle arm sweeps and shoulder movements before entering the water.",d:"8–10 reps",m:"Shoulders"},
+    {n:"Tennis: gentle split-step practice",c:"Sport-specific",t:"sport",a:"Practice small, relaxed split steps and balanced landings.",d:"6–8 reps",m:"Footwork"},
+    {n:"Martial arts: easy stance shifts",c:"Sport-specific",t:"sport",a:"Shift between comfortable stances slowly, keeping movements controlled.",d:"30–45 sec",m:"Coordination"}
+  ];
+
+  const warmupState = { category: "all", level: "all", search: "" };
+  const warmupKey = "forge_warmup_routine_v1";
+  let warmupRoutine = [];
+  try { warmupRoutine = JSON.parse(localStorage.getItem(warmupKey) || "[]"); } catch (_) { warmupRoutine = []; }
+  if (!Array.isArray(warmupRoutine)) warmupRoutine = [];
+  const warmupEscape = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  const warmupGrid = $("warmup-exercise-grid");
+  const warmupCategory = $("warmup-category");
+  if (warmupGrid && warmupCategory) {
+    [...new Set(warmupExercises.map(ex => ex.c))].sort().forEach(category => {
+      const option = document.createElement("option"); option.value = category; option.textContent = category; warmupCategory.appendChild(option);
+    });
+    function saveWarmupRoutine() { localStorage.setItem(warmupKey, JSON.stringify(warmupRoutine)); }
+    function renderWarmupRoutine() {
+      const list = $("warmup-routine-list");
+      $("warmup-routine-count").textContent = warmupRoutine.length;
+      if (!warmupRoutine.length) { list.innerHTML = '<div class="empty-state">Your routine is empty. Add a movement to begin.</div>'; return; }
+      list.innerHTML = warmupRoutine.map((item, i) => `<div class="warmup-routine-item"><span class="warmup-order">${i+1}</span><div><strong>${warmupEscape(item.n)}</strong><small>${warmupEscape(item.d)}</small></div><button type="button" class="warmup-remove" data-remove-warmup="${i}" aria-label="Remove ${warmupEscape(item.n)}">×</button></div>`).join("");
+    }
+    function renderWarmupLibrary() {
+      const filtered = warmupExercises.filter(ex => {
+        const matchesCategory = warmupState.category === "all" || ex.c === warmupState.category;
+        const matchesLevel = warmupState.level === "all" || (warmupState.level === "low" ? ex.t === "low" : warmupState.level === "dynamic" ? ex.t === "dynamic" : ex.t === "sport");
+        const haystack = `${ex.n} ${ex.c} ${ex.a} ${ex.m}`.toLowerCase();
+        return matchesCategory && matchesLevel && haystack.includes(warmupState.search);
+      });
+      $("warmup-count").textContent = `${filtered.length} exercises`;
+      warmupGrid.innerHTML = filtered.length ? filtered.map(ex => {
+        const added = warmupRoutine.some(item => item.n === ex.n);
+        return `<article class="warmup-card"><div class="warmup-card-top"><span class="warmup-category">${warmupEscape(ex.c)}</span><span class="warmup-duration">${warmupEscape(ex.d)}</span></div><h4>${warmupEscape(ex.n)}</h4><p>${warmupEscape(ex.a)}</p><div class="warmup-muscles">${warmupEscape(ex.m)}</div><button type="button" class="${added ? "outline-btn" : "primary-btn"} warmup-add" data-add-warmup="${warmupEscape(ex.n)}" ${added ? "disabled" : ""}>${added ? "Added ✓" : "+ Add to routine"}</button></article>`;
+      }).join("") : '<div class="empty-state">No exercises match your search. Try another word or category.</div>';
+    }
+    $("warmup-search").addEventListener("input", event => { warmupState.search = event.target.value.trim().toLowerCase(); renderWarmupLibrary(); });
+    warmupCategory.addEventListener("change", event => { warmupState.category = event.target.value; renderWarmupLibrary(); });
+    $("warmup-level").addEventListener("change", event => { warmupState.level = event.target.value; renderWarmupLibrary(); });
+    warmupGrid.addEventListener("click", event => {
+      const button = event.target.closest("[data-add-warmup]"); if (!button) return;
+      const exercise = warmupExercises.find(ex => ex.n === button.dataset.addWarmup);
+      if (!exercise || warmupRoutine.some(item => item.n === exercise.n)) return;
+      warmupRoutine.push({n:exercise.n,d:exercise.d}); saveWarmupRoutine(); renderWarmupLibrary(); renderWarmupRoutine();
+    });
+    $("warmup-routine-list").addEventListener("click", event => {
+      const button = event.target.closest("[data-remove-warmup]"); if (!button) return;
+      warmupRoutine.splice(Number(button.dataset.removeWarmup), 1); saveWarmupRoutine(); renderWarmupLibrary(); renderWarmupRoutine();
+    });
+    $("warmup-clear").addEventListener("click", () => { warmupRoutine = []; saveWarmupRoutine(); renderWarmupLibrary(); renderWarmupRoutine(); });
+    renderWarmupLibrary(); renderWarmupRoutine();
+  }
+
   normalizeAdvancedState();
   ensureFeatureStyles();
   ensureEditorFields();
