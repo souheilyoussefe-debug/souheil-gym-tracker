@@ -532,7 +532,10 @@ function formatYouTubeEmbed(url) {
 window.openExerciseGuide = function(dayIndex, exIndex) {
   const ex = state.program[dayIndex].exercises[exIndex];
   document.getElementById("guide-title").textContent = ex.name;
+  document.getElementById("guide-purpose-label").textContent = "PURPOSE & TARGET MUSCLES";
   document.getElementById("guide-purpose").textContent = ex.purpose || "Builds strength, control, and muscular endurance.";
+  document.getElementById("guide-steps-wrapper").style.display = "none";
+  document.getElementById("guide-video-search-wrapper").style.display = "none";
 
   const imgEl = document.getElementById("guide-img");
   if (ex.image) {
@@ -553,6 +556,39 @@ window.openExerciseGuide = function(dayIndex, exIndex) {
     videoEl.src = "";
   }
 
+  document.getElementById("guide-modal").classList.add("show");
+};
+
+window.openWarmupGuide = function(dayIndex, warmIndex) {
+  const day = state.program[dayIndex];
+  const ex = day && Array.isArray(day.warmup) ? day.warmup[warmIndex] : null;
+  if (!ex) return;
+
+  const name = ex.name || "Warm-up movement";
+  const description = ex.description || ex.purpose || `A gentle preparation movement for ${name.toLowerCase()}.`;
+  document.getElementById("guide-title").textContent = name;
+  document.getElementById("guide-purpose-label").textContent = "PURPOSE & SUGGESTED DURATION";
+  document.getElementById("guide-purpose").textContent = `${description} Suggested duration: ${ex.duration || "As comfortable"}.${ex.muscles ? ` Focus: ${ex.muscles}.` : ""}`;
+
+  const steps = Array.isArray(ex.steps) && ex.steps.length ? ex.steps : [
+    `Start in a stable, comfortable position.`,
+    description,
+    `Move slowly and with control. Keep the movement comfortable and do not force your range of motion.`,
+    `Stop if you feel pain, dizziness, or unusual discomfort.`
+  ];
+  const stepsList = document.getElementById("guide-steps");
+  stepsList.innerHTML = steps.map(step => `<li>${escapeHTML(step)}</li>`).join("");
+  document.getElementById("guide-steps-wrapper").style.display = "block";
+
+  const imgEl = document.getElementById("guide-img");
+  imgEl.style.display = "none";
+  imgEl.src = "";
+  document.getElementById("guide-video-wrapper").style.display = "none";
+  document.getElementById("guide-video").src = "";
+
+  const searchLink = document.getElementById("guide-video-search");
+  searchLink.href = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${name} warm up exercise demonstration`)}`;
+  document.getElementById("guide-video-search-wrapper").style.display = "block";
   document.getElementById("guide-modal").classList.add("show");
 };
 
@@ -670,7 +706,7 @@ function renderProgram() {
       </div>
       <section class="program-warmup">
         <div class="program-warmup-head"><div><span class="eyebrow">PRE-WORKOUT</span><strong>Warm-up</strong></div><span class="program-warmup-count">${(Array.isArray(day.warmup) ? day.warmup.length : 0)} movements</span></div>
-        ${(Array.isArray(day.warmup) && day.warmup.length) ? `<div class="program-warmup-list">${day.warmup.map((item, warmIndex) => `<div class="program-warmup-item"><span>↗</span><div><strong>${escapeHTML(item.name)}</strong><small>${escapeHTML(item.duration || 'As comfortable')}</small></div><button type="button" class="delete-ex" title="Remove warm-up" onclick="removeWarmupFromDay(${dayIndex}, ${warmIndex})">×</button></div>`).join('')}</div>` : `<p class="muted program-warmup-empty">No warm-up movements added yet.</p>`}
+        ${(Array.isArray(day.warmup) && day.warmup.length) ? `<div class="program-warmup-list">${day.warmup.map((item, warmIndex) => `<div class="program-warmup-item"><span>↗</span><div><strong>${escapeHTML(item.name)}</strong><small>${escapeHTML(item.duration || 'As comfortable')}</small></div><button type="button" class="info-btn warmup-guide-btn" onclick="openWarmupGuide(${dayIndex}, ${warmIndex})">Guide</button><button type="button" class="delete-ex" title="Remove warm-up" onclick="removeWarmupFromDay(${dayIndex}, ${warmIndex})">×</button></div>`).join('')}</div>` : `<p class="muted program-warmup-empty">No warm-up movements added yet.</p>`}
         <div class="program-warmup-actions"><button type="button" class="outline-btn" onclick="addWarmupFromLibrary(${dayIndex})">＋ Choose from warm-up library</button><button type="button" class="text-btn" onclick="addCustomWarmup(${dayIndex})">＋ Custom</button></div>
       </section>
       <div>
@@ -931,7 +967,7 @@ window.openSessionModal = function(dayIndex) {
 
   document.getElementById("session-title").textContent = `${escapeHTML(day.day)}: ${escapeHTML(day.title)}`;
   const container = document.getElementById("session-exercises");
-  const warmupMarkup = (Array.isArray(day.warmup) && day.warmup.length) ? `<div class="session-warmup"><span class="eyebrow">FIRST · WARM-UP</span><p class="muted">Complete these easy preparation movements before your main exercises.</p>${day.warmup.map((item, idx) => `<label class="session-exercise session-warmup-item"><input type="checkbox" id="warm-check-${idx}" checked><div><strong>${escapeHTML(item.name)}</strong><small>${escapeHTML(item.duration || 'As comfortable')}</small></div></label>`).join('')}</div>` : '';
+  const warmupMarkup = (Array.isArray(day.warmup) && day.warmup.length) ? `<div class="session-warmup"><span class="eyebrow">FIRST · WARM-UP</span><p class="muted">Complete these easy preparation movements before your main exercises.</p>${day.warmup.map((item, idx) => `<div class="session-exercise session-warmup-item"><input type="checkbox" id="warm-check-${idx}" checked><div><strong>${escapeHTML(item.name)}</strong><small>${escapeHTML(item.duration || 'As comfortable')}</small></div><button type="button" class="info-btn" onclick="openWarmupGuide(${dayIndex}, ${idx})">Guide</button></div>`).join('')}</div>` : '';
   container.innerHTML = warmupMarkup + day.exercises.map((ex, idx) => `
     <div class="session-exercise">
       <input type="checkbox" id="ex-check-${idx}" checked>
@@ -1526,7 +1562,7 @@ updateAuthUI();/* FORGE ADVANCED WORKOUT SYSTEM — integrated add-on */
   if (!Array.isArray(warmupRoutine)) warmupRoutine = [];
   const warmupEscape = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
   // Expose the exercise catalog even when the standalone library screen is not used.
-  window.getForgeWarmupCatalog = () => warmupExercises.map(item => ({ name: item.n, duration: item.d, description: item.a }));
+  window.getForgeWarmupCatalog = () => warmupExercises.map(item => ({ name: item.n, duration: item.d, description: item.a, muscles: item.m, category: item.c }));
   const warmupGrid = $("warmup-exercise-grid");
   const warmupCategory = $("warmup-category");
   if (warmupGrid && warmupCategory) {
@@ -1535,7 +1571,7 @@ updateAuthUI();/* FORGE ADVANCED WORKOUT SYSTEM — integrated add-on */
     });
     function saveWarmupRoutine() { localStorage.setItem(warmupKey, JSON.stringify(warmupRoutine)); }
     window.getForgeWarmupRoutine = () => warmupRoutine.map(item => ({ name: item.n, duration: item.d }));
-    window.getForgeWarmupCatalog = () => warmupExercises.map(item => ({ name: item.n, duration: item.d, description: item.a }));
+    window.getForgeWarmupCatalog = () => warmupExercises.map(item => ({ name: item.n, duration: item.d, description: item.a, muscles: item.m, category: item.c }));
     function renderWarmupRoutine() {
       const list = $("warmup-routine-list");
       $("warmup-routine-count").textContent = warmupRoutine.length;
@@ -1592,7 +1628,8 @@ updateAuthUI();/* FORGE ADVANCED WORKOUT SYSTEM — integrated add-on */
     const duration = prompt("Suggested duration or reps (e.g. 30 seconds or 8 reps):", "30 seconds");
     const day = state.program[dayIndex];
     if (!Array.isArray(day.warmup)) day.warmup = [];
-    day.warmup.push({ name: name.trim(), duration: (duration || "As comfortable").trim() });
+    const description = prompt("Short instructions or purpose (optional):", `Perform ${name.trim().toLowerCase()} gently and with control.`);
+    day.warmup.push({ name: name.trim(), duration: (duration || "As comfortable").trim(), description: (description || "Move gently and within a comfortable range.").trim() });
     saveState(); renderProgram(); showToast("Custom warm-up added.");
   };
   window.removeWarmupFromDay = function(dayIndex, warmIndex) {
