@@ -1278,8 +1278,6 @@ updateAuthUI();/* FORGE ADVANCED WORKOUT SYSTEM — integrated add-on */
     const style = document.createElement("style");
     style.id = "forge-advanced-styles";
     style.textContent = `
-      .forge-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 14px;padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
-      .forge-tools select{max-width:240px;margin:0}.forge-tools button{margin:0}
       .set-tracker{display:grid;gap:8px;margin-top:12px}.set-row{display:grid;grid-template-columns:52px minmax(60px,1fr) minmax(60px,1fr) 28px;gap:8px;align-items:center}
       .set-row label{margin:0;font-size:10px}.set-row input{margin:4px 0 0;padding:8px;font-size:12px;min-width:0}
       .set-done{width:18px;height:18px;accent-color:var(--accent)}.set-number{font-size:11px;color:var(--muted)}
@@ -1288,67 +1286,10 @@ updateAuthUI();/* FORGE ADVANCED WORKOUT SYSTEM — integrated add-on */
       .advanced-ex-title strong{white-space:normal;font-size:13px}.superset-pill{font-size:9px;color:var(--accent);border:1px solid var(--accent);padding:3px 7px;border-radius:20px;white-space:nowrap}
       .exercise-note{width:100%;margin-top:10px;padding:9px;font-size:11px}.exercise-note-view{font-size:11px;color:var(--muted);margin-top:8px;white-space:pre-wrap}
       .forge-ex-history{margin-top:8px}.forge-ex-history summary{cursor:pointer;color:var(--accent);font-size:11px}.forge-ex-history p{font-size:11px;color:var(--muted);margin:7px 0}
-      .superset-help{font-size:10px;color:var(--muted);margin-top:4px}.template-label{font-size:11px;color:var(--muted)}
-      @media(max-width:520px){.set-row{grid-template-columns:42px minmax(55px,1fr) minmax(55px,1fr) 25px}.forge-tools select{max-width:100%;flex:1}}
+      .superset-help{font-size:10px;color:var(--muted);margin-top:4px}
+      @media(max-width:520px){.set-row{grid-template-columns:42px minmax(55px,1fr) minmax(55px,1fr) 25px}}
     `;
     document.head.appendChild(style);
-  }
-
-  function addTemplateTools() {
-    const programDays = $("program-days");
-    if (!programDays || $("forge-template-tools")) return;
-    const tools = document.createElement("div");
-    tools.id = "forge-template-tools";
-    tools.className = "forge-tools";
-    tools.innerHTML = `
-      <strong>Workout templates</strong>
-      <button type="button" class="outline-btn" id="forge-save-template">Save current day as template</button>
-      <label class="template-label" for="forge-template-select">Load template</label>
-      <select id="forge-template-select"><option value="">Choose a template…</option></select>
-      <button type="button" class="primary-btn" id="forge-load-template">Add to program</button>
-    `;
-    programDays.parentNode.insertBefore(tools, programDays);
-    $("forge-save-template").addEventListener("click", saveTemplateFromDay);
-    $("forge-load-template").addEventListener("click", loadSelectedTemplate);
-    renderTemplateOptions();
-  }
-
-  function renderTemplateOptions() {
-    const select = $("forge-template-select");
-    if (!select) return;
-    const selected = select.value;
-    select.innerHTML = '<option value="">Choose a template…</option>' +
-      (state.templates || []).map((t, i) => `<option value="${i}">${safeText(t.title)} (${t.exercises.length})</option>`).join("");
-    if (selected && state.templates[Number(selected)]) select.value = selected;
-  }
-
-  function saveTemplateFromDay() {
-    if (!state.program.length) return showToast("Add a workout day first.");
-    const choices = state.program.map((day, i) => `${i + 1}. ${day.day} — ${day.title}`).join("\n");
-    const answer = prompt(`Save which day as a template? Enter its number:\n${choices}`, "1");
-    if (answer === null) return;
-    const index = Number(answer) - 1;
-    const day = state.program[index];
-    if (!day) return alert("That day number is not valid.");
-    const title = prompt("Template name:", day.title);
-    if (!title || !title.trim()) return;
-    state.templates.push({ title: title.trim(), exercises: day.exercises.map(ex => ({ ...ex, setLog: undefined })) });
-    saveState();
-    renderTemplateOptions();
-    showToast("Workout template saved!");
-  }
-
-  function loadSelectedTemplate() {
-    const index = Number($("forge-template-select")?.value);
-    const template = state.templates?.[index];
-    if (!template) return showToast("Choose a template first.");
-    const dayName = prompt("Day abbreviation:", "SAT");
-    if (!dayName) return;
-    state.program.push({
-      id: `day-${Date.now()}`, day: dayName.trim().toUpperCase().slice(0, 4),
-      title: template.title, exercises: template.exercises.map(ex => ({ ...ex, setLog: undefined }))
-    });
-    saveState(); renderAll(); showToast("Template added to your program!");
   }
 
   // Add Notes and Superset fields without requiring a hand-edited HTML file.
@@ -1525,14 +1466,10 @@ updateAuthUI();/* FORGE ADVANCED WORKOUT SYSTEM — integrated add-on */
   // Keep new fields in state after sign-in, cloud restore and older saved programs.
   normalizeAdvancedState();
   ensureFeatureStyles();
-  addTemplateTools();
   ensureEditorFields();
-  renderTemplateOptions();
   const oldRenderAll = renderAll;
   renderAll = function () {
     normalizeAdvancedState();
     oldRenderAll();
-    addTemplateTools();
-    renderTemplateOptions();
-  };
+      };
 })();
