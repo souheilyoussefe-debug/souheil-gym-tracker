@@ -668,6 +668,11 @@ function renderProgram() {
         </div>
         <button class="delete-ex" title="Delete this day" onclick="deleteDay(${dayIndex})">×</button>
       </div>
+      <section class="program-warmup">
+        <div class="program-warmup-head"><div><span class="eyebrow">PRE-WORKOUT</span><strong>Warm-up</strong></div><span class="program-warmup-count">${(Array.isArray(day.warmup) ? day.warmup.length : 0)} movements</span></div>
+        ${(Array.isArray(day.warmup) && day.warmup.length) ? `<div class="program-warmup-list">${day.warmup.map((item, warmIndex) => `<div class="program-warmup-item"><span>↗</span><div><strong>${escapeHTML(item.name)}</strong><small>${escapeHTML(item.duration || 'As comfortable')}</small></div><button type="button" class="delete-ex" title="Remove warm-up" onclick="removeWarmupFromDay(${dayIndex}, ${warmIndex})">×</button></div>`).join('')}</div>` : `<p class="muted program-warmup-empty">No warm-up movements added yet.</p>`}
+        <div class="program-warmup-actions"><button type="button" class="outline-btn" onclick="addWarmupFromLibrary(${dayIndex})">＋ Choose from warm-up library</button><button type="button" class="text-btn" onclick="addCustomWarmup(${dayIndex})">＋ Custom</button></div>
+      </section>
       <div>
         ${day.exercises.map((ex, exIndex) => `
           <div class="exercise-row">
@@ -817,6 +822,7 @@ document.getElementById("add-day").addEventListener("click", () => {
     id: `day-${Date.now()}`,
     day: dayCode.trim().toUpperCase().slice(0, 4),
     title: title.trim(),
+    warmup: [],
     exercises: []
   });
   saveState();
@@ -925,7 +931,8 @@ window.openSessionModal = function(dayIndex) {
 
   document.getElementById("session-title").textContent = `${escapeHTML(day.day)}: ${escapeHTML(day.title)}`;
   const container = document.getElementById("session-exercises");
-  container.innerHTML = day.exercises.map((ex, idx) => `
+  const warmupMarkup = (Array.isArray(day.warmup) && day.warmup.length) ? `<div class="session-warmup"><span class="eyebrow">FIRST · WARM-UP</span><p class="muted">Complete these easy preparation movements before your main exercises.</p>${day.warmup.map((item, idx) => `<label class="session-exercise session-warmup-item"><input type="checkbox" id="warm-check-${idx}" checked><div><strong>${escapeHTML(item.name)}</strong><small>${escapeHTML(item.duration || 'As comfortable')}</small></div></label>`).join('')}</div>` : '';
+  container.innerHTML = warmupMarkup + day.exercises.map((ex, idx) => `
     <div class="session-exercise">
       <input type="checkbox" id="ex-check-${idx}" checked>
       <div>
@@ -1518,6 +1525,8 @@ updateAuthUI();/* FORGE ADVANCED WORKOUT SYSTEM — integrated add-on */
   try { warmupRoutine = JSON.parse(localStorage.getItem(warmupKey) || "[]"); } catch (_) { warmupRoutine = []; }
   if (!Array.isArray(warmupRoutine)) warmupRoutine = [];
   const warmupEscape = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  // Expose the exercise catalog even when the standalone library screen is not used.
+  window.getForgeWarmupCatalog = () => warmupExercises.map(item => ({ name: item.n, duration: item.d, description: item.a }));
   const warmupGrid = $("warmup-exercise-grid");
   const warmupCategory = $("warmup-category");
   if (warmupGrid && warmupCategory) {
@@ -1525,6 +1534,8 @@ updateAuthUI();/* FORGE ADVANCED WORKOUT SYSTEM — integrated add-on */
       const option = document.createElement("option"); option.value = category; option.textContent = category; warmupCategory.appendChild(option);
     });
     function saveWarmupRoutine() { localStorage.setItem(warmupKey, JSON.stringify(warmupRoutine)); }
+    window.getForgeWarmupRoutine = () => warmupRoutine.map(item => ({ name: item.n, duration: item.d }));
+    window.getForgeWarmupCatalog = () => warmupExercises.map(item => ({ name: item.n, duration: item.d, description: item.a }));
     function renderWarmupRoutine() {
       const list = $("warmup-routine-list");
       $("warmup-routine-count").textContent = warmupRoutine.length;
@@ -1560,6 +1571,36 @@ updateAuthUI();/* FORGE ADVANCED WORKOUT SYSTEM — integrated add-on */
     $("warmup-clear").addEventListener("click", () => { warmupRoutine = []; saveWarmupRoutine(); renderWarmupLibrary(); renderWarmupRoutine(); });
     renderWarmupLibrary(); renderWarmupRoutine();
   }
+
+  window.addWarmupFromLibrary = function(dayIndex) {
+    const items = typeof window.getForgeWarmupCatalog === "function" ? window.getForgeWarmupCatalog() : [];
+    if (!items.length) return alert("Warm-up exercises are not available. Please reload the page.");
+    const choices = items.map(item => item.name).join(", ");
+    const answer = prompt(`Type the exact name of a warm-up exercise to add it to this day.\n\nAvailable exercises: ${choices}`);
+    if (answer === null || !answer.trim()) return;
+    const selected = items.find(item => item.name.toLowerCase() === answer.trim().toLowerCase());
+    if (!selected) return alert("I couldn't find that exercise. Copy its exact name from the Warm-Up Library.");
+    const day = state.program[dayIndex];
+    if (!Array.isArray(day.warmup)) day.warmup = [];
+    if (day.warmup.some(item => item.name === selected.name)) return showToast("This warm-up is already in this day.");
+    day.warmup.push(selected);
+    saveState(); renderProgram(); showToast("Warm-up added to this workout day.");
+  };
+  window.addCustomWarmup = function(dayIndex) {
+    const name = prompt("Warm-up exercise name:");
+    if (!name || !name.trim()) return;
+    const duration = prompt("Suggested duration or reps (e.g. 30 seconds or 8 reps):", "30 seconds");
+    const day = state.program[dayIndex];
+    if (!Array.isArray(day.warmup)) day.warmup = [];
+    day.warmup.push({ name: name.trim(), duration: (duration || "As comfortable").trim() });
+    saveState(); renderProgram(); showToast("Custom warm-up added.");
+  };
+  window.removeWarmupFromDay = function(dayIndex, warmIndex) {
+    const day = state.program[dayIndex];
+    if (!day || !Array.isArray(day.warmup)) return;
+    day.warmup.splice(warmIndex, 1);
+    saveState(); renderProgram();
+  };
 
   normalizeAdvancedState();
   ensureFeatureStyles();
