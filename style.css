@@ -655,3 +655,10 @@ body.light-theme .set-number { color: #d96512 !important; }
 .session-warmup{padding:12px;margin-bottom:14px;border:1px solid rgba(240,138,54,.28);border-radius:10px;background:rgba(240,138,54,.05)}
 .session-warmup>p{font-size:12px;margin:5px 0 10px}
 .session-warmup-item{cursor:pointer}
+
+/* Warm-up exercise guides */
+.guide-steps { margin: 8px 0 0; padding: 12px 14px 12px 34px; background: var(--panel2); border-radius: 8px; border-left: 3px solid var(--accent); color: var(--text); font-size: 12.5px; line-height: 1.75; }
+.guide-steps li { padding: 2px 0; }
+.guide-video-link { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; margin-top: 8px; }
+.warmup-guide-btn { margin-left: auto; flex-shrink: 0; }
+.program-warmup-item { gap: 10px; }
