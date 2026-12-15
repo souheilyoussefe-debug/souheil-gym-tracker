@@ -1062,6 +1062,21 @@ svg {
   border-top: 1px solid var(--line);
 }
 
+.warmup-card-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.warmup-card-actions .warmup-add {
+  flex: 1;
+  margin-top: 0;
+}
+
+.warmup-card-actions .warmup-guide-btn {
+  flex-shrink: 0;
+}
+
 .warmup-add {
   margin-top: auto;
   width: 100%;
