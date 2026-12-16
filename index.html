@@ -1,464 +1,387 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#101114" />
-  <title>FORGE — Training &amp; Workout Planner</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap"
-    rel="stylesheet"
-  />
-  <link rel="stylesheet" href="styles.css" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101114">
+  <title>FORGE — Training Club</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <!-- AUTHENTICATION SCREEN -->
-  <div id="auth-screen" class="auth-screen">
+
+  <!-- AUTH SCREEN (LOGIN / SIGN UP) -->
+  <div class="auth-screen" id="auth-screen">
     <div class="auth-card">
-      <div class="brand" style="justify-content:center; margin-bottom:20px;">
-        <div class="brand-mark">⚡</div>
-        <div>
-          FORGE
-          <span class="brand-sub">STRENGTH &amp; CONDITIONING</span>
-        </div>
+      <div class="brand" style="justify-content: center; margin-bottom: 24px;">
+        <span class="brand-mark">F</span>
+        <span>FORGE<span class="brand-sub">TRAINING CLUB</span></span>
       </div>
 
-      <div class="auth-tabs" role="tablist">
-        <button type="button" id="tab-login" class="auth-tab active" role="tab" aria-selected="true">Log In</button>
-        <button type="button" id="tab-signup" class="auth-tab" role="tab" aria-selected="false">Sign Up</button>
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" id="tab-login">Log In</button>
+        <button type="button" class="auth-tab" id="tab-signup">Sign Up</button>
       </div>
 
-      <form id="login-form">
-        <label for="login-email">Email</label>
-        <input id="login-email" type="email" required placeholder="you@example.com" autocomplete="email" />
-
-        <label for="login-password">Password</label>
-        <input id="login-password" type="password" required placeholder="••••••••" autocomplete="current-password" />
-
-        <button type="submit" id="login-submit" class="primary-btn full-btn">Log In</button>
+      <!-- LOGIN FORM -->
+      <form id="login-form" class="auth-form">
+        <label for="login-email">Email Address
+          <input type="email" id="login-email" placeholder="you@example.com" required>
+        </label>
+        <label for="login-password">Password
+          <input type="password" id="login-password" placeholder="••••••••" required>
+        </label>
+        <button type="submit" class="primary-btn full-btn" id="login-submit">Log In</button>
       </form>
 
-      <form id="signup-form" style="display:none;">
-        <label for="signup-name">Name</label>
-        <input id="signup-name" type="text" required placeholder="Your name" autocomplete="name" />
-
-        <label for="signup-email">Email</label>
-        <input id="signup-email" type="email" required placeholder="you@example.com" autocomplete="email" />
-
-        <label for="signup-password">Password</label>
-        <input id="signup-password" type="password" minlength="6" required placeholder="At least 6 characters" autocomplete="new-password" />
-
-        <button type="submit" id="signup-submit" class="primary-btn full-btn">Create Account</button>
+      <!-- SIGNUP FORM -->
+      <form id="signup-form" class="auth-form" style="display: none;">
+        <label for="signup-name">Full Name
+          <input type="text" id="signup-name" placeholder="Aziz Ben Ali" required>
+        </label>
+        <label for="signup-email">Email Address
+          <input type="email" id="signup-email" placeholder="you@example.com" required>
+        </label>
+        <label for="signup-password">Password (min. 6 characters)
+          <input type="password" id="signup-password" minlength="6" placeholder="••••••••" required>
+        </label>
+        <button type="submit" class="primary-btn full-btn" id="signup-submit">Create Account</button>
       </form>
 
-      <button type="button" id="guest-login-btn" class="outline-btn full-btn">
-        Continue in Local Mode
-      </button>
-
-      <p id="auth-error" class="auth-error" role="alert"></p>
+      <button type="button" class="outline-btn full-btn" id="guest-login-btn" style="margin-top: 10px;">Continue in Local Mode (Offline)</button>
+      <p id="auth-error" class="auth-error"></p>
     </div>
   </div>
 
-  <!-- MAIN APP SHELL -->
-  <div id="app-shell" class="app-shell" style="display:none;">
+  <!-- MAIN APPLICATION SHELL -->
+  <div class="app-shell" id="app-shell" style="display: none;">
     <aside class="sidebar">
       <div class="sidebar-top-row">
-        <a href="#dashboard" class="brand" onclick="return false;">
-          <div class="brand-mark">⚡</div>
-          <div>
-            FORGE
-            <span class="brand-sub">STRENGTH &amp; CONDITIONING</span>
-          </div>
-        </a>
-        <button type="button" id="theme-toggle-mobile" class="outline-btn mobile-theme-btn" aria-label="Toggle theme">☀️</button>
+        <a class="brand" href="#"><span class="brand-mark">F</span><span>FORGE<span class="brand-sub">TRAINING CLUB</span></span></a>
+        <button type="button" class="outline-btn mobile-theme-btn" id="theme-toggle-mobile" title="Switch Theme">☀️</button>
       </div>
-
       <div class="side-label">MENU</div>
-      <nav aria-label="Main navigation">
-        <button type="button" class="nav-link active" data-view="dashboard">
-          <span>◈</span> Dashboard
-        </button>
-        <button type="button" class="nav-link" data-view="workout">
-          <span>🏋</span> My Program
-        </button>
-        <button type="button" class="nav-link" data-view="warmup">
-          <span>🔥</span> Warm-Up Library
-        </button>
-        <button type="button" class="nav-link" data-view="history">
-          <span>◷</span> History
-        </button>
+      <nav>
+        <button type="button" class="nav-link active" data-view="dashboard"><span>▦</span> Dashboard</button>
+        <button type="button" class="nav-link" data-view="workout"><span>◈</span> My Program</button>
+        <button type="button" class="nav-link" data-view="warmup"><span>↗</span> Warm-Up Library</button>
+        <button type="button" class="nav-link" data-view="history"><span>◷</span> History</button>
       </nav>
-
       <div class="sidebar-bottom">
         <div class="mini-profile">
-          <div id="user-avatar" class="avatar">A</div>
-          <div style="min-width:0; flex:1;">
-            <strong id="user-display-name">Athlete</strong>
-            <small id="user-display-email" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></small>
+          <div class="avatar" id="user-avatar">A</div>
+          <div>
+            <strong id="user-display-name">My Space</strong>
+            <small id="user-display-email">Personal Mode</small>
           </div>
         </div>
-
-        <div style="display:flex; gap:8px; margin-top:14px;">
-          <button type="button" id="theme-toggle" class="outline-btn" style="flex:1; padding:9px 10px; font-size:11px;">
-            Light mode
-          </button>
-          <button type="button" id="logout-btn" class="outline-btn" style="padding:9px 12px; font-size:11px;">
-            Log Out
-          </button>
-        </div>
-
-        <p class="side-note">LOCAL + CLOUD SYNC READY</p>
+        <button type="button" class="outline-btn full-btn" id="theme-toggle" style="margin-top: 14px; padding: 8px;">Light mode</button>
+        <button type="button" class="outline-btn full-btn" id="logout-btn" style="margin-top: 8px; padding: 8px;">Log Out</button>
+        <p class="side-note">YOUR GOALS. YOUR PACE.</p>
       </div>
     </aside>
 
     <main class="main">
       <header class="topbar">
         <div>
-          <span class="eyebrow">FORGE WORKOUT TRACKER</span>
+          <div class="eyebrow" id="today-label">YOUR FITNESS SPACE</div>
           <h1 id="page-title">Dashboard</h1>
         </div>
-        <div style="display:flex; gap:8px; align-items:center;">
-          <button type="button" id="mobile-logout-btn" class="outline-btn mobile-theme-btn" aria-label="Log out">⎋</button>
-          <button type="button" id="start-workout" class="primary-btn">▶ Start Workout</button>
-        </div>
+        <button type="button" class="primary-btn" id="start-workout">＋ New Workout</button>
       </header>
 
-      <div id="inactivity-reminder" class="reminder-box" style="display:none;"></div>
-
       <!-- DASHBOARD VIEW -->
-      <section id="dashboard-view" class="view active">
+      <section class="view active" id="dashboard-view">
+        <div id="inactivity-reminder" class="reminder-box" style="display:none"></div>
         <div class="hero">
           <div class="hero-copy">
-            <span class="pill"><i></i> READY TO TRAIN</span>
-            <h2>Build strength, one session at a time.</h2>
-            <p>Follow your weekly split, log completed sets, track training volume, and keep your streak alive.</p>
-            <button type="button" id="hero-start" class="light-btn">
-              Start Session <b>→</b>
-            </button>
+            <span class="pill"><i></i> STAY CONSISTENT</span>
+            <h2>Every workout<br>makes you stronger.</h2>
+            <p>Build your habits, track your performance, and move forward at your own pace.</p>
+            <button type="button" class="light-btn" id="hero-start">Start Workout <b>↗</b></button>
           </div>
-
-          <div class="hero-art" aria-hidden="true">
+          <div class="hero-art">
             <div class="hero-ring"></div>
-            <div class="hero-number">01<span> / WORKOUT</span></div>
-            <div class="hero-caption">
-              CONSISTENCY<br />
-              <b>OVER PERFECTION</b>
-            </div>
+            <div class="hero-number">01<span> / DAY</span></div>
+            <div class="hero-caption">FOCUS<br><b>PROGRESSION</b></div>
           </div>
         </div>
 
         <div class="section-heading">
-          <div>
-            <span class="eyebrow">OVERVIEW</span>
-            <h3>Your Training Stats</h3>
-          </div>
-          <span class="muted">Updated live</span>
+          <div><span class="eyebrow">OVERVIEW</span><h3>Your Progress</h3></div>
+          <span class="muted">Your personal statistics</span>
         </div>
 
         <div class="stats-grid">
-          <div class="stat-card">
-            <div class="stat-top">
-              <span>SESSIONS COMPLETED</span>
-              <span class="stat-icon">◈</span>
-            </div>
+          <article class="stat-card">
+            <div class="stat-top"><span>WORKOUTS COMPLETED</span><span class="stat-icon">✓</span></div>
             <strong id="stat-sessions">0</strong>
-            <small>Total logged workouts</small>
-          </div>
-
-          <div class="stat-card">
-            <div class="stat-top">
-              <span>TOTAL VOLUME</span>
-              <span class="stat-icon">▲</span>
-            </div>
+            <small>Since the beginning</small>
+          </article>
+          <article class="stat-card">
+            <div class="stat-top"><span>TOTAL VOLUME</span><span class="stat-icon">↗</span></div>
             <strong id="stat-volume">0 <em>kg</em></strong>
-            <small>Cumulative lifted weight</small>
-          </div>
-
-          <div class="stat-card">
-            <div class="stat-top">
-              <span>CURRENT STREAK</span>
-              <span class="stat-icon">🔥</span>
-            </div>
+            <small>Weight × reps</small>
+          </article>
+          <article class="stat-card">
+            <div class="stat-top"><span>CURRENT STREAK</span><span class="stat-icon">✦</span></div>
             <strong id="stat-streak">0 <em>days</em></strong>
-            <small>Consecutive training days</small>
-          </div>
+            <small>Keep the rhythm</small>
+          </article>
         </div>
 
         <div class="dashboard-bottom">
-          <div class="panel">
+          <section class="panel">
             <div class="panel-heading">
-              <div>
-                <span class="eyebrow">SCHEDULE</span>
-                <h3>Weekly Program</h3>
-              </div>
-              <button type="button" class="text-btn" data-goto="workout">Edit split →</button>
+              <div><span class="eyebrow">UPCOMING</span><h3>Weekly Schedule</h3></div>
+              <button type="button" class="text-btn" data-goto="workout">View all ↗</button>
             </div>
             <div id="week-preview" class="week-list"></div>
-          </div>
+          </section>
 
-          <div class="panel quote-panel">
+          <section class="panel quote-panel">
+            <span class="eyebrow">DAILY REMINDER</span>
             <div class="quote-mark">“</div>
-            <h3>Show up on the hard days.</h3>
-            <p>Progress comes from repeatable habits—warm up properly, focus on clean form, and track every step.</p>
+            <h3>Consistency<br>beats occasional<br>intensity.</h3>
+            <p>One step at a time. Respect your rest and listen to your body.</p>
             <div class="quote-line"></div>
-          </div>
+          </section>
         </div>
       </section>
 
       <!-- PROGRAM VIEW -->
-      <section id="workout-view" class="view">
-        <div class="panel calc-panel" style="margin-bottom:20px;">
-          <div class="panel-heading" style="margin-bottom:12px;">
+      <section class="view" id="workout-view">
+        <div class="section-heading">
+          <div><span class="eyebrow">ORGANIZATION</span><h3>Weekly Program</h3></div>
+          <button type="button" class="outline-btn" id="add-day">＋ Add a Day</button>
+        </div>
+
+        <!-- PROGRAM CALCULATOR (HEIGHT & WEIGHT) -->
+        <section class="panel calc-panel" style="margin-bottom: 18px;">
+          <div class="panel-heading" style="margin-bottom: 12px;">
             <div>
-              <span class="eyebrow">PROGRAM BUILDER</span>
-              <h3>Body Metrics &amp; Split Generator</h3>
+              <span class="eyebrow">SMART GENERATOR</span>
+              <h3>Program Calculator (Height &amp; Weight)</h3>
             </div>
           </div>
 
           <div class="calc-grid">
-            <div>
-              <label for="calc-height">Height (cm)</label>
-              <input id="calc-height" type="number" min="100" max="250" step="0.5" placeholder="175" />
-            </div>
-            <div>
-              <label for="calc-weight">Weight (kg)</label>
-              <input id="calc-weight" type="number" min="30" max="300" step="0.5" placeholder="72" />
-            </div>
-            <div>
-              <label for="calc-goal">Training Focus</label>
+            <label for="calc-height">Height (cm)
+              <input type="number" id="calc-height" min="100" max="250" placeholder="Ex. 178">
+            </label>
+            <label for="calc-weight">Weight (kg)
+              <input type="number" id="calc-weight" min="30" max="300" placeholder="Ex. 74">
+            </label>
+            <label for="calc-goal">Goal
               <select id="calc-goal">
-                <option value="auto">Auto (based on BMI)</option>
-                <option value="bulk">Muscle Gain</option>
+                <option value="auto">Auto (Based on BMI)</option>
+                <option value="bulk">Muscle Gain (Bulk)</option>
                 <option value="recomp">Lean &amp; Strength</option>
                 <option value="cut">Fat Loss &amp; Conditioning</option>
               </select>
-            </div>
+            </label>
           </div>
 
           <div class="calc-actions">
-            <div id="calc-result" class="calc-result muted">
-              Enter your height and weight to generate a tailored 3-day routine.
-            </div>
-            <button type="button" id="generate-program-btn" class="primary-btn">
-              Generate Program
-            </button>
+            <button type="button" class="primary-btn" id="generate-program-btn">Calculate &amp; Generate Program</button>
+            <div id="calc-result" class="calc-result muted">Enter your height and weight to calculate BMI and adapt your routine.</div>
           </div>
-        </div>
-
-        <div class="section-heading" style="margin-top:0;">
-          <div>
-            <span class="eyebrow">TRAINING SPLIT</span>
-            <h3>Workout Days &amp; Exercises</h3>
-          </div>
-          <button type="button" id="add-day" class="outline-btn">＋ Add a Day</button>
-        </div>
+        </section>
 
         <div id="program-days" class="program-grid"></div>
       </section>
 
       <!-- WARM-UP LIBRARY VIEW -->
-      <section id="warmup-view" class="view">
-        <div class="panel warmup-intro">
-          <div>
-            <span class="eyebrow">PREPARATION</span>
-            <h3>Build a Safe Pre-Workout Warm-Up</h3>
-            <p>
-              Pick general movements, joint mobility, dynamic drills, or sport-specific prep to get ready smoothly before lifting or training.
-            </p>
-          </div>
-          <div class="warmup-time">
-            <strong id="warmup-routine-count">0</strong>
-            <span>IN ROUTINE</span>
-          </div>
+      <section class="view" id="warmup-view">
+        <div class="section-heading">
+          <div><span class="eyebrow">MOVE WELL • PREPARE WELL</span><h3>Warm-Up Exercise Library</h3></div>
+          <span class="muted">Explore movements and build a simple routine</span>
         </div>
 
+        <section class="panel warmup-intro">
+          <div>
+            <span class="eyebrow">BEFORE YOUR WORKOUT</span>
+            <h3>Start easy. Build gradually.</h3>
+            <p>Begin with comfortable, easy movement, then choose a few dynamic exercises related to your session. Move smoothly and stay within a comfortable range.</p>
+          </div>
+          <div class="warmup-time">
+            <strong>5–10</strong>
+            <span>MINUTES · TYPICAL GUIDE</span>
+          </div>
+        </section>
+
         <div class="warmup-controls">
-          <input id="warmup-search" type="search" placeholder="Search warm-up or muscle..." aria-label="Search warm-up movements" />
-          <select id="warmup-category" aria-label="Filter by category">
+          <input id="warmup-search" type="search" placeholder="Search exercises or body areas…" aria-label="Search warm-up exercises">
+          <select id="warmup-category" aria-label="Filter warm-up category">
             <option value="all">All categories</option>
           </select>
-          <select id="warmup-level" aria-label="Filter by movement style">
-            <option value="all">All styles</option>
-            <option value="low">Low-impact / general</option>
+          <select id="warmup-level" aria-label="Filter movement type">
+            <option value="all">All movement types</option>
+            <option value="low">Low impact</option>
             <option value="dynamic">Dynamic mobility</option>
             <option value="sport">Sport-specific</option>
           </select>
         </div>
 
-        <div class="section-heading" style="margin-top:10px;">
+        <div class="warmup-layout">
           <div>
-            <span class="eyebrow">MOVEMENT LIBRARY</span>
-            <h3>Available Warm-Ups</h3>
-          </div>
-          <span id="warmup-count" class="muted">0 exercises</span>
-        </div>
-
-        <div id="warmup-exercise-grid"></div>
-
-        <div class="panel" style="margin-top:24px;">
-          <div class="panel-heading">
-            <div>
-              <span class="eyebrow">YOUR WARM-UP</span>
-              <h3>Current Routine</h3>
+            <div class="warmup-results-head">
+              <strong id="warmup-count">Exercises</strong>
+              <span class="muted">Choose movements that feel comfortable</span>
             </div>
-            <button type="button" id="warmup-clear" class="text-btn">Clear all</button>
+            <div id="warmup-exercise-grid" class="warmup-grid"></div>
           </div>
-          <div id="warmup-routine-list"></div>
+
+          <aside class="panel warmup-routine">
+            <div class="panel-heading">
+              <div><span class="eyebrow">YOUR PREP</span><h3>My Warm-Up Routine</h3></div>
+              <span class="warmup-routine-count" id="warmup-routine-count">0</span>
+            </div>
+            <p class="muted">Add exercises from the library. Your list stays saved on this device.</p>
+            <div id="warmup-routine-list" class="warmup-routine-list">
+              <div class="empty-state">Your routine is empty. Add a movement to begin.</div>
+            </div>
+            <button type="button" class="outline-btn full-btn" id="warmup-clear">Clear routine</button>
+          </aside>
         </div>
+
+        <p class="warmup-safety">Warm-ups should feel easy to moderate, not exhausting. Stop a movement if it causes pain, dizziness, or unusual discomfort. Cool-down and longer static stretches belong after training.</p>
       </section>
 
       <!-- HISTORY VIEW -->
-      <section id="history-view" class="view">
-        <div class="panel" style="margin-bottom:20px;">
-          <div class="panel-heading">
-            <div>
-              <span class="eyebrow">CONSISTENCY</span>
-              <h3>Weekly Sessions (Last 8 Weeks)</h3>
-            </div>
-          </div>
+      <section class="view" id="history-view">
+        <div class="section-heading">
+          <div><span class="eyebrow">YOUR EFFORTS</span><h3>Workout History</h3></div>
+          <button type="button" class="outline-btn" id="clear-history">Clear History</button>
+        </div>
+        <section class="panel" style="margin-bottom: 14px;">
           <div id="progress-chart"></div>
+        </section>
+        <div class="panel">
+          <div id="history-list" class="history-list"></div>
         </div>
-
-        <div class="section-heading" style="margin-top:0;">
-          <div>
-            <span class="eyebrow">WORKOUT LOG</span>
-            <h3>Completed Sessions</h3>
-          </div>
-          <button type="button" id="clear-history" class="outline-btn">Clear History</button>
-        </div>
-
-        <div id="history-list" class="history-list"></div>
       </section>
     </main>
   </div>
 
-  <!-- DAY CHOOSER MODAL -->
-  <div id="day-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="day-modal-title">
-    <div class="modal">
-      <button type="button" class="close-btn" data-close aria-label="Close">×</button>
-      <span class="eyebrow">START SESSION</span>
-      <h2 id="day-modal-title">Choose a Workout Day</h2>
-      <div id="day-choices"></div>
-    </div>
-  </div>
-
   <!-- ACTIVE WORKOUT SESSION MODAL -->
-  <div id="session-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="session-title">
-    <div class="modal">
-      <button type="button" class="close-btn" data-close aria-label="Close">×</button>
-      <span class="eyebrow">ACTIVE SESSION</span>
-      <h2 id="session-title">Workout</h2>
-
+  <div class="modal-backdrop" id="session-modal">
+    <div class="modal session-modal">
+      <button type="button" class="close-btn" data-close>×</button>
+      <span class="eyebrow">WORKOUT MODE</span>
+      <h2 id="session-title">Your Workout</h2>
+      <p class="muted" id="session-subtitle">Check off the exercises as you go, or tap Guide for form &amp; tips.</p>
+      <div id="session-exercises" class="session-exercises"></div>
       <div class="timer-box">
         <div>
           <span class="eyebrow">REST TIMER</span>
           <strong id="timer-display">01:30</strong>
         </div>
         <div class="timer-controls">
-          <button type="button" id="timer-minus" class="outline-btn">-30s</button>
-          <button type="button" id="timer-toggle" class="primary-btn">Start</button>
-          <button type="button" id="timer-plus" class="outline-btn">+30s</button>
-          <button type="button" id="timer-reset" class="outline-btn">Reset</button>
+          <button type="button" class="outline-btn" id="timer-minus">−30s</button>
+          <button type="button" class="outline-btn" id="timer-plus">+30s</button>
+          <button type="button" class="primary-btn" id="timer-toggle">Start</button>
+          <button type="button" class="outline-btn" id="timer-reset">Reset</button>
         </div>
       </div>
-
-      <div id="session-exercises" class="session-exercises"></div>
-
-      <button type="button" id="finish-session" class="primary-btn full-btn">
-        Finish &amp; Save Workout
-      </button>
+      <button type="button" class="primary-btn full-btn" id="finish-session">Finish Workout</button>
     </div>
   </div>
 
   <!-- ADD / EDIT EXERCISE MODAL -->
-  <div id="edit-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="edit-title">
+  <div class="modal-backdrop" id="edit-modal">
     <div class="modal">
-      <button type="button" class="close-btn" data-close aria-label="Close">×</button>
-      <span class="eyebrow">PROGRAM EDITOR</span>
+      <button type="button" class="close-btn" data-close>×</button>
+      <span class="eyebrow">CUSTOMIZATION</span>
       <h2 id="edit-title">Add an Exercise</h2>
 
-      <label for="exercise-preset">Preset Exercise (optional)</label>
-      <select id="exercise-preset">
-        <option value="">-- Custom or select from library --</option>
-      </select>
+      <label for="exercise-preset">Choose from Exercise Library
+        <select id="exercise-preset">
+          <option value="">-- Custom Exercise (Type below) --</option>
+        </select>
+      </label>
 
-      <label for="exercise-name">Exercise Name</label>
-      <input id="exercise-name" type="text" placeholder="e.g., Bench Press" />
+      <label for="exercise-name">Exercise Name
+        <input id="exercise-name" placeholder="Ex. Bench Press">
+      </label>
 
       <div class="form-row">
-        <div>
-          <label for="exercise-sets">Sets</label>
-          <input id="exercise-sets" type="number" min="1" max="20" value="3" />
-        </div>
-        <div>
-          <label for="exercise-reps">Reps</label>
-          <input id="exercise-reps" type="text" value="10-12" />
-        </div>
-        <div>
-          <label for="exercise-weight">Weight (kg)</label>
-          <input id="exercise-weight" type="number" min="0" step="0.5" value="0" />
-        </div>
+        <label for="exercise-sets">Sets
+          <input id="exercise-sets" type="number" min="1" value="3">
+        </label>
+        <label for="exercise-reps">Reps
+          <input id="exercise-reps" type="text" value="10-12">
+        </label>
+        <label for="exercise-weight">Weight (kg)
+          <input id="exercise-weight" type="number" min="0" value="0">
+        </label>
       </div>
 
-      <label for="exercise-purpose">Purpose &amp; Target Muscles</label>
-      <textarea id="exercise-purpose" rows="2" placeholder="What this movement targets..."></textarea>
+      <label for="exercise-purpose">Purpose &amp; Target Muscles
+        <input id="exercise-purpose" placeholder="Ex. Builds upper chest &amp; front delts">
+      </label>
 
-      <label for="exercise-image">Image URL (optional)</label>
-      <input id="exercise-image" type="url" placeholder="https://..." />
+      <label for="exercise-image">Photo URL (optional)
+        <input id="exercise-image" placeholder="https://...">
+      </label>
 
-      <label for="exercise-video">YouTube Video URL (optional)</label>
-      <input id="exercise-video" type="url" placeholder="https://www.youtube.com/watch?v=..." />
+      <label for="exercise-video">YouTube Video Link (optional)
+        <input id="exercise-video" placeholder="https://www.youtube.com/watch?v=...">
+      </label>
 
-      <button type="button" id="save-exercise" class="primary-btn full-btn">Save Exercise</button>
+      <button type="button" class="primary-btn full-btn" id="save-exercise">Save</button>
     </div>
   </div>
 
-  <!-- EXERCISE & WARM-UP GUIDE MODAL -->
-  <div id="guide-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+  <!-- EXERCISE GUIDE MODAL -->
+  <div class="modal-backdrop" id="guide-modal">
     <div class="modal">
-      <button type="button" class="close-btn" data-close-guide aria-label="Close guide">×</button>
-      <span class="eyebrow">MOVEMENT GUIDE</span>
-      <h2 id="guide-title">Exercise Guide</h2>
+      <button type="button" class="close-btn" data-close-guide>×</button>
+      <span class="eyebrow">EXERCISE GUIDE</span>
+      <h2 id="guide-title">Exercise Name</h2>
+
+      <div class="guide-media">
+        <img id="guide-img" src="" alt="Exercise demonstration">
+      </div>
 
       <div class="guide-section">
-        <span id="guide-purpose-label" class="eyebrow">PURPOSE &amp; TARGET MUSCLES</span>
+        <span class="eyebrow" id="guide-purpose-label">PURPOSE &amp; TARGET MUSCLES</span>
         <p id="guide-purpose" class="guide-text"></p>
       </div>
 
-      <div id="guide-steps-wrapper" class="guide-section" style="display:none;">
+      <div class="guide-section" id="guide-steps-wrapper" style="display:none">
         <span class="eyebrow">HOW TO DO IT</span>
-        <ol id="guide-steps" class="guide-text" style="padding-left:28px;"></ol>
+        <ol id="guide-steps" class="guide-steps"></ol>
       </div>
 
-      <div class="guide-media">
-        <img id="guide-img" alt="Exercise illustration" style="display:none;" />
-      </div>
-
-      <div id="guide-video-wrapper" class="guide-section" style="display:none;">
+      <div class="guide-section" id="guide-video-search-wrapper" style="display:none">
         <span class="eyebrow">VIDEO DEMONSTRATION</span>
-        <div class="video-frame">
-          <iframe
-            id="guide-video"
-            title="Exercise video demonstration"
-            frameborder="0"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            allowfullscreen
-          ></iframe>
-        </div>
+        <p class="muted">Open a video demonstration for this exact warm-up movement.</p>
+        <a id="guide-video-search" class="primary-btn guide-video-link" href="#" target="_blank" rel="noopener noreferrer">▶ Find demonstration video</a>
       </div>
 
-      <div id="guide-video-search-wrapper" class="guide-section" style="display:none;">
-        <a id="guide-video-search" class="outline-btn" href="#" target="_blank" rel="noopener noreferrer" style="display:inline-block; text-decoration:none;">
-          Search demonstration on YouTube ↗
-        </a>
+      <div class="guide-section" id="guide-video-wrapper">
+        <span class="eyebrow">HOW TO DO IT (VIDEO)</span>
+        <div class="video-frame">
+          <iframe id="guide-video" src="" title="Exercise Tutorial" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- TOAST -->
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <!-- DAY CHOOSER MODAL (New Workout) -->
+  <div class="modal-backdrop" id="day-modal">
+    <div class="modal">
+      <button type="button" class="close-btn" data-close>×</button>
+      <span class="eyebrow">NEW WORKOUT</span>
+      <h2>Choose your session</h2>
+      <div id="day-choices"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
 
   <script src="app.js"></script>
 </body>
